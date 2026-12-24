@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import type { Result, Risk } from "../lib/analyze";
+import { extractText } from "../lib/extract";
 
 type Checked = Result & { unverified?: number };
 
@@ -46,6 +47,25 @@ export default function Home() {
     setSkip(skipped);
     setCopied(false);
     setReply(`Hello,\n\nThank you for sending the agreement. Before I sign, I would like to ask:\n\n${asks.join("\n")}\n\nKind regards,`);
+  }
+
+  const [reading, setReading] = useState(false);
+
+  async function upload(file?: File) {
+    if (!file) return;
+    if (text.trim() && !window.confirm("Replace the text already in the box?")) return;
+    setReading(true);
+    setError("");
+    try {
+      const found = await extractText(file);
+      if (!found) throw new Error("empty");
+      setText(found);
+    } catch (e) {
+      console.error(e);
+      setError("Couldn’t read that file. For a scanned PDF, upload a photo or screenshot instead.");
+    } finally {
+      setReading(false);
+    }
   }
 
   async function check() {
@@ -136,13 +156,17 @@ export default function Home() {
               <textarea className="mt-5 h-80 w-full rounded-lg border border-[#E3E1DA] bg-[#F4F3EF] p-4 text-sm"
                 placeholder="Paste the full text of your agreement here…"
                 value={text} onChange={(e) => setText(e.target.value)} />
-              <p className="mt-2 text-xs text-[#4B5563]">
-                Your document is sent to an AI service. Remove anything you don’t want to share.
+              <p className="mt-2 text-sm font-semibold text-[#92400E]">
+                Check the text for reading mistakes. When you click “Check it”, it’s sent to an AI service, so remove private details.
               </p>
               <div className="mt-4 flex flex-wrap justify-between gap-2 border-t border-[#E3E1DA] pt-4">
                 <button className={button} onClick={() => { setText(SAMPLE); setType("job"); }}>Try a sample</button>
-                {soon(["Upload PDF or photo"])}
-                <button className={primary} onClick={check} disabled={busy || !text.trim()}>
+                <label className={`${button} cursor-pointer`}>
+                  {reading ? "Reading file…" : "Upload PDF or photo (English)"}
+                  <input type="file" hidden accept="application/pdf,image/*" disabled={reading}
+                    onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ""; }} />
+                </label>
+                <button className={primary} onClick={check} disabled={busy || reading || !text.trim()}>
                   {busy ? "Reading…" : "Check it →"}
                 </button>
               </div>
