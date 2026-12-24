@@ -22,6 +22,10 @@ The company may change your working hours at any time without notice.`;
 const card = "rounded-2xl border border-[#E3E1DA] bg-white p-6 shadow-sm";
 const button = "rounded-lg border border-[#E3E1DA] bg-white px-4 py-2.5 text-sm font-semibold";
 const primary = "rounded-lg bg-[#064E3B] px-8 py-2.5 text-sm font-semibold text-white disabled:opacity-50";
+const soon = (names: string[]) =>
+  names.map((n) => (
+    <button key={n} disabled title="Coming soon" className={`${button} opacity-50`}>{n}</button>
+  ));
 const serif = { fontFamily: "'Crimson Pro', Georgia, serif" };
 
 export default function Home() {
@@ -32,6 +36,17 @@ export default function Home() {
   const [picked, setPicked] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  const [reply, setReply] = useState<string | null>(null);
+  const [skip, setSkip] = useState<number[]>([]);
+  const [copied, setCopied] = useState(false);
+
+  function draft(r: Checked, skipped: number[]) {
+    const asks = r.highlights.filter((h, i) => h.ask && !skipped.includes(i)).map((h) => `- ${h.ask}`);
+    setSkip(skipped);
+    setCopied(false);
+    setReply(`Hello,\n\nThank you for sending the agreement. Before I sign, I would like to ask:\n\n${asks.join("\n")}\n\nKind regards,`);
+  }
 
   async function check() {
     setBusy(true);
@@ -45,6 +60,7 @@ export default function Home() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
       setPicked(0);
+      setReply(null);
       setResult(data);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Analysis failed. Try again.");
@@ -84,6 +100,7 @@ export default function Home() {
           <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#064E3B] text-sm text-white">F</span>
           Fine Print
         </button>
+        <nav className="hidden gap-2 md:flex">{soon(["Compare", "History", "Sign in"])}</nav>
         <select className={button} value={language} onChange={(e) => setLanguage(e.target.value)} aria-label="Language">
           {LANGS.map((l) => <option key={l}>{l}</option>)}
         </select>
@@ -122,8 +139,9 @@ export default function Home() {
               <p className="mt-2 text-xs text-[#4B5563]">
                 Your document is sent to an AI service. Remove anything you don’t want to share.
               </p>
-              <div className="mt-4 flex justify-between gap-2 border-t border-[#E3E1DA] pt-4">
+              <div className="mt-4 flex flex-wrap justify-between gap-2 border-t border-[#E3E1DA] pt-4">
                 <button className={button} onClick={() => { setText(SAMPLE); setType("job"); }}>Try a sample</button>
+                {soon(["Upload PDF or photo"])}
                 <button className={primary} onClick={check} disabled={busy || !text.trim()}>
                   {busy ? "Reading…" : "Check it →"}
                 </button>
@@ -135,7 +153,11 @@ export default function Home() {
           <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h1 className="text-3xl font-bold" style={serif}>{TYPES[type]} agreement check</h1>
-              <button className={button} onClick={() => setResult(null)}>Check another</button>
+              <div className="flex flex-wrap gap-2">
+                {soon(["Save", "Chat", "Compare"])}
+                <button className={primary} disabled={!result.highlights.length} onClick={() => draft(result, [])}>Write a reply</button>
+                <button className={button} onClick={() => setResult(null)}>Check another</button>
+              </div>
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
               {(["high", "medium", "low"] as Risk[]).map((r) => (
@@ -144,6 +166,24 @@ export default function Home() {
                 </div>
               ))}
             </div>
+            {reply !== null && (
+              <section className={card}>
+                <h2 className="font-semibold">Your reply</h2>
+                {result.highlights.map((h, i) => h.ask && (
+                  <label key={i} className="mt-2 flex gap-2 text-sm">
+                    <input type="checkbox" checked={!skip.includes(i)}
+                      onChange={() => draft(result, skip.includes(i) ? skip.filter((x) => x !== i) : [...skip, i])} />
+                    {h.ask}
+                  </label>
+                ))}
+                <textarea className="mt-4 h-56 w-full rounded-lg border border-[#E3E1DA] bg-[#F4F3EF] p-4 text-sm"
+                  value={reply} onChange={(e) => { setReply(e.target.value); setCopied(false); }} />
+                <button className={`${primary} mt-2`}
+                  onClick={() => navigator.clipboard.writeText(reply).then(() => setCopied(true))}>
+                  {copied ? "Copied" : "Copy"}
+                </button>
+              </section>
+            )}
             {!!result.unverified && (
               <p className="text-sm text-[#92400E]">Some concerns couldn’t be matched to the text. Read it carefully.</p>
             )}
