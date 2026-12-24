@@ -1,69 +1,232 @@
-import Image from "next/image";
+"use client";
+
+import { useState, type ReactNode } from "react";
+import type { Result, Risk } from "../lib/analyze";
+
+type Checked = Result & { unverified?: number };
+
+const TYPES = { job: "Job", rent: "Rent", loan: "Loan", scholarship: "Scholarship" };
+const LANGS = ["English", "French", "Spanish", "Arabic", "Yoruba", "Hausa", "Igbo"];
+const MARK: Record<Risk, string> = {
+  high: "bg-[#FEE2E2] text-[#991B1B]",
+  medium: "bg-[#FEF3C7] text-[#92400E]",
+  low: "bg-[#DBEAFE] text-[#1E40AF]",
+};
+const SAMPLE = `Internship Offer
+We are pleased to offer you the role of Marketing Intern.
+You must pay a non-refundable training fee of $150 before your start date.
+Your stipend will be decided by management after three months.
+If you leave before 12 months, you will pay the company $1,000.
+The company may change your working hours at any time without notice.`;
+
+const card = "rounded-2xl border border-[#E3E1DA] bg-white p-6 shadow-sm";
+const button = "rounded-lg border border-[#E3E1DA] bg-white px-4 py-2.5 text-sm font-semibold";
+const primary = "rounded-lg bg-[#064E3B] px-8 py-2.5 text-sm font-semibold text-white disabled:opacity-50";
+const soon = (names: string[]) =>
+  names.map((n) => (
+    <button key={n} disabled title="Coming soon" className={`${button} opacity-50`}>{n}</button>
+  ));
+const serif = { fontFamily: "'Crimson Pro', Georgia, serif" };
 
 export default function Home() {
+  const [text, setText] = useState("");
+  const [type, setType] = useState<keyof typeof TYPES>("job");
+  const [language, setLanguage] = useState("English");
+  const [result, setResult] = useState<Checked | null>(null);
+  const [picked, setPicked] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const [reply, setReply] = useState<string | null>(null);
+  const [skip, setSkip] = useState<number[]>([]);
+  const [copied, setCopied] = useState(false);
+
+  function draft(r: Checked, skipped: number[]) {
+    const asks = r.highlights.filter((h, i) => h.ask && !skipped.includes(i)).map((h) => `- ${h.ask}`);
+    setSkip(skipped);
+    setCopied(false);
+    setReply(`Hello,\n\nThank you for sending the agreement. Before I sign, I would like to ask:\n\n${asks.join("\n")}\n\nKind regards,`);
+  }
+
+  async function check() {
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, type, language }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      setPicked(0);
+      setReply(null);
+      setResult(data);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Analysis failed. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function marked(r: Checked) {
+    const parts: ReactNode[] = [];
+    let last = 0;
+    r.highlights.forEach((h, i) => {
+      parts.push(r.text.slice(last, h.start));
+      parts.push(
+        <button key={i} onClick={() => setPicked(i)}
+          className={`inline rounded px-1 text-left font-semibold ${MARK[h.risk]} ${picked === i ? "ring-2 ring-current" : ""}`}>
+          {r.text.slice(h.start, h.end)}
+        </button>
+      );
+      last = h.end;
+    });
+    parts.push(r.text.slice(last));
+    return parts;
+  }
+
+  const current = result?.highlights[picked];
+  const count = (risk: Risk) => result?.highlights.filter((h) => h.risk === risk).length ?? 0;
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+    <div className="flex min-h-screen flex-col bg-[#FAF9F6] text-[#14181F]"
+      style={{ fontFamily: "Commissioner, system-ui, sans-serif" }}>
+      <link rel="stylesheet" precedence="default"
+        href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&family=Crimson+Pro:wght@400;600;700&display=swap" />
+
+      <header className="flex items-center justify-between border-b border-[#E3E1DA] px-6 py-3">
+        <button className="flex items-center gap-2 text-lg font-bold" style={serif} onClick={() => setResult(null)}>
+          <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#064E3B] text-sm text-white">F</span>
+          Fine Print
+        </button>
+        <nav className="hidden gap-2 md:flex">{soon(["Compare", "History", "Sign in"])}</nav>
+        <select className={button} value={language} onChange={(e) => setLanguage(e.target.value)} aria-label="Language">
+          {LANGS.map((l) => <option key={l}>{l}</option>)}
+        </select>
+      </header>
+
+      <main className="mx-auto w-full max-w-7xl flex-1 px-6 py-10">
+        {!result ? (
+          <div className="grid gap-12 lg:grid-cols-[2fr_3fr]">
+            <section>
+              <h1 className="text-5xl font-bold leading-tight" style={serif}>Know what you’re signing</h1>
+              <p className="mt-4 text-[#4B5563]">
+                Paste a job offer, lease, loan or scholarship agreement. Fine Print highlights traps,
+                missing terms and questions to ask before you sign.
+              </p>
+              <h2 className="mt-8 border-t border-[#E3E1DA] pt-6 text-2xl font-bold" style={serif}>How it works</h2>
+              {["Paste your agreement.", "See risks in plain words.", "Know what to ask."].map((step, i) => (
+                <p key={step} className="border-b border-[#E3E1DA] py-4">
+                  <span className="mr-4 text-[#064E3B]">0{i + 1}</span>{step}
+                </p>
+              ))}
+            </section>
+
+            <section className={`${card} self-start`}>
+              <p className="mb-2 text-xs font-semibold text-[#4B5563]">What kind of document is this?</p>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {(Object.keys(TYPES) as (keyof typeof TYPES)[]).map((t) => (
+                  <button key={t} onClick={() => setType(t)} aria-pressed={type === t}
+                    className={`${button} ${type === t ? "!border-[#064E3B] !bg-[#E6EFEA]" : ""}`}>
+                    {TYPES[t]}
+                  </button>
+                ))}
+              </div>
+              <textarea className="mt-5 h-80 w-full rounded-lg border border-[#E3E1DA] bg-[#F4F3EF] p-4 text-sm"
+                placeholder="Paste the full text of your agreement here…"
+                value={text} onChange={(e) => setText(e.target.value)} />
+              <p className="mt-2 text-xs text-[#4B5563]">
+                Your document is sent to an AI service. Remove anything you don’t want to share.
+              </p>
+              <div className="mt-4 flex flex-wrap justify-between gap-2 border-t border-[#E3E1DA] pt-4">
+                <button className={button} onClick={() => { setText(SAMPLE); setType("job"); }}>Try a sample</button>
+                {soon(["Upload PDF or photo"])}
+                <button className={primary} onClick={check} disabled={busy || !text.trim()}>
+                  {busy ? "Reading…" : "Check it →"}
+                </button>
+              </div>
+              {error && <p role="alert" className="mt-3 text-sm text-[#991B1B]">{error}</p>}
+            </section>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h1 className="text-3xl font-bold" style={serif}>{TYPES[type]} agreement check</h1>
+              <div className="flex flex-wrap gap-2">
+                {soon(["Save", "Chat", "Compare"])}
+                <button className={primary} disabled={!result.highlights.length} onClick={() => draft(result, [])}>Write a reply</button>
+                <button className={button} onClick={() => setResult(null)}>Check another</button>
+              </div>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-3">
+              {(["high", "medium", "low"] as Risk[]).map((r) => (
+                <div key={r} className={`rounded-xl px-4 py-3 text-sm font-semibold capitalize ${MARK[r]}`}>
+                  {r} risk: {count(r)}
+                </div>
+              ))}
+            </div>
+            {reply !== null && (
+              <section className={card}>
+                <h2 className="font-semibold">Your reply</h2>
+                {result.highlights.map((h, i) => h.ask && (
+                  <label key={i} className="mt-2 flex gap-2 text-sm">
+                    <input type="checkbox" checked={!skip.includes(i)}
+                      onChange={() => draft(result, skip.includes(i) ? skip.filter((x) => x !== i) : [...skip, i])} />
+                    {h.ask}
+                  </label>
+                ))}
+                <textarea className="mt-4 h-56 w-full rounded-lg border border-[#E3E1DA] bg-[#F4F3EF] p-4 text-sm"
+                  value={reply} onChange={(e) => { setReply(e.target.value); setCopied(false); }} />
+                <button className={`${primary} mt-2`}
+                  onClick={() => navigator.clipboard.writeText(reply).then(() => setCopied(true))}>
+                  {copied ? "Copied" : "Copy"}
+                </button>
+              </section>
+            )}
+            {!!result.unverified && (
+              <p className="text-sm text-[#92400E]">Some concerns couldn’t be matched to the text. Read it carefully.</p>
+            )}
+            <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
+              <section className={`${card} self-start`}>
+                <h2 className="mb-4 border-b border-[#E3E1DA] pb-3 font-semibold">Agreement text</h2>
+                <div className="whitespace-pre-wrap text-sm leading-8">{marked(result)}</div>
+              </section>
+              <aside className="space-y-6">
+                <section className={card}>
+                  <h2 className="font-semibold">Top concerns</h2>
+                  <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm">
+                    {result.summary.map((s) => <li key={s}>{s}</li>)}
+                  </ol>
+                </section>
+                {current && (
+                  <section className={card}>
+                    <h2 className="font-semibold">Selected clause</h2>
+                    <h3 className="mt-3 text-sm font-bold">What this means</h3>
+                    <p className="text-sm text-[#4B5563]">{current.meaning}</p>
+                    <div className="mt-4 border-l-2 border-[#064E3B] bg-[#E6EFEA] p-4 text-sm">
+                      <b>What to ask</b>
+                      <p>{current.ask}</p>
+                    </div>
+                  </section>
+                )}
+                {result.missing.length > 0 && (
+                  <section className="rounded-2xl border border-[#E3E1DA] bg-[#F4F3EF] p-6 text-sm">
+                    <h2 className="font-semibold">Not mentioned in this document</h2>
+                    <ul className="mt-2 list-disc pl-5">
+                      {result.missing.map((m) => <li key={m}>{m}</li>)}
+                    </ul>
+                  </section>
+                )}
+              </aside>
+            </div>
+          </div>
+        )}
       </main>
+
+      <footer className="border-t border-[#E3E1DA] px-6 py-5 text-sm text-[#4B5563]">
+        Fine Print is not legal advice. Laws differ by country. No warnings doesn’t mean it’s safe.
+      </footer>
     </div>
   );
 }
