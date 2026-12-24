@@ -14,6 +14,7 @@ export type Result = {
   summary: string[];
   highlights: Highlight[];
   missing: string[];
+  unverified: number;
 };
 
 const CHECKS: Record<DocType, string> = {
@@ -33,7 +34,7 @@ The document is a ${CHECKS[type]}
 Reply with ONLY a JSON object in exactly this shape:
 {"summary":["..."],"highlights":[{"quote":"<exact words from the document>","risk":"high|medium|low","meaning":"<what this means for the signer>","ask":"<a polite question or change to request>"}],"missing":["<important term the document does not state>"]}
 Rules:
-- summary: the 3 biggest concerns, or say it looks reasonable.
+- summary: the 3 biggest concerns, or say no major concerns were found. Never call the document safe.
 - quote: copied character for character from the document, one sentence or less. Never paraphrase or translate it.
 - Only flag real risks. Normal, fair clauses get no highlight.
 - missing: only terms that are truly absent. At most 6.
@@ -95,9 +96,10 @@ export async function analyze(text: string, type: DocType, language: string): Pr
 
   // Quote check: a warning is kept only if its quote really is in the document.
   const highlights: Highlight[] = [];
+  let unverified = 0;
   for (const h of Array.isArray(out.highlights) ? out.highlights : []) {
     const found = locate(str(h?.quote), text);
-    if (!found) continue;
+    if (!found) { unverified++; continue; }
     const [from, to] = found;
     if (highlights.some((o) => from < o.end && to > o.start)) continue;
     highlights.push({
