@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import type { Result, Risk } from "../lib/analyze";
 import { extractText } from "../lib/extract";
+import Chat from "./Chat";
 
 type Checked = Result & { unverified?: number };
 
@@ -178,7 +179,7 @@ export default function Home() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h1 className="text-3xl font-bold" style={serif}>{TYPES[type]} agreement check</h1>
               <div className="flex flex-wrap gap-2">
-                {soon(["Save", "Chat", "Compare"])}
+                {soon(["Save", "Compare"])}
                 <button className={primary} disabled={!result.highlights.length} onClick={() => draft(result, [])}>Write a reply</button>
                 <button className={button} onClick={() => setResult(null)}>Check another</button>
               </div>
@@ -244,6 +245,7 @@ export default function Home() {
                 )}
               </aside>
             </div>
+            <Chat key={result.text} text={result.text} language={language} />
           </div>
         )}
       </main>

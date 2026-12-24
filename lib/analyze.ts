@@ -112,5 +112,5 @@ export async function analyze(text: string, type: DocType, language: string): Pr
   }
   highlights.sort((a, b) => a.start - b.start);
 
-  return { text, summary: list(out.summary), highlights, missing: list(out.missing) };
+  return { text, summary: list(out.summary), highlights, unverified, missing: list(out.missing) };
 }
