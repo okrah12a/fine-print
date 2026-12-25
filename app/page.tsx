@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { Result, Risk } from "../lib/analyze";
 import { extractText } from "../lib/extract";
 import Chat from "./Chat";
+import Compare from "./Compare";
 import { History, SignIn } from "./Account";
 import { mask, supabase } from "../lib/supabase";
 
@@ -55,7 +56,7 @@ export default function Home() {
   const [reading, setReading] = useState(false);
 
   const [signedIn, setSignedIn] = useState(false);
-  const [panel, setPanel] = useState<"signin" | "history" | null>(null);
+  const [panel, setPanel] = useState<"signin" | "history" | "compare" | null>(null);
   const [saved, setSaved] = useState("");
 
   useEffect(() => {
@@ -169,7 +170,7 @@ export default function Home() {
           Fine Print
         </button>
         <nav className="flex flex-wrap gap-2">
-          {soon(["Compare"])}
+          <button className={button} onClick={() => setPanel("compare")}>Compare</button>
           {signedIn && <button className={button} onClick={() => setPanel("history")}>History</button>}
           <button className={button}
             onClick={() => (signedIn ? supabase.auth.signOut() : setPanel("signin"))}>
@@ -183,6 +184,9 @@ export default function Home() {
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-6 py-10">
         {panel === "signin" && <SignIn done={() => setPanel(null)} />}
+        {panel === "compare" && (
+          <Compare language={language} first={result?.text ?? text} close={() => setPanel(null)} />
+        )}
         {panel === "history" && <History open={openSaved} close={() => setPanel(null)} />}
         {preview && !result ? (
           <section className={`${card} mx-auto max-w-3xl space-y-4`}>
@@ -251,7 +255,7 @@ export default function Home() {
                 <button className={button} onClick={save} disabled={saved === "Saved" || saved === "Saving…"}>
                   {saved || "Save"}
                 </button>
-                {soon(["Compare"])}
+                <button className={button} onClick={() => setPanel("compare")}>Compare</button>
                 <button className={primary} disabled={!result.highlights.length} onClick={() => draft(result, [])}>Write a reply</button>
                 <button className={button} onClick={() => setResult(null)}>Check another</button>
               </div>
