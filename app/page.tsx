@@ -69,7 +69,7 @@ export default function Home() {
   async function save() {
     if (!result) return;
     if (!signedIn) return setPanel("signin");
-    if (!window.confirm("Save this document to your account? The text is stored. Emails and long numbers are hidden, but names and addresses are not.")) return;
+    if (!window.confirm("Save this document to your account? The text is stored. Emails, long numbers and anything you hid are dotted out; other details are not.")) return;
     setSaved("Saving…");
     const masked = JSON.parse(JSON.stringify(result), (_k, v) => (typeof v === "string" ? mask(v) : v));
     const { error } = await supabase.from("checks").insert({ type, result: masked });
@@ -83,6 +83,18 @@ export default function Home() {
     setReply(null);
     setSaved("Saved");
     setPanel(null);
+  }
+
+  const [preview, setPreview] = useState(false);
+  const [hide, setHide] = useState("");
+
+  function hidden() {
+    let out = mask(text);
+    for (const word of hide.split(",").map((w) => w.trim()).filter((w) => w.length > 1)) {
+      const safe = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      out = out.replace(new RegExp(safe, "gi"), (m) => "•".repeat(m.length));
+    }
+    return out;
   }
 
   async function upload(file?: File) {
@@ -109,7 +121,7 @@ export default function Home() {
       const res = await fetch("/api/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, type, language }),
+        body: JSON.stringify({ text: hidden(), type, language }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
@@ -117,6 +129,7 @@ export default function Home() {
       setReply(null);
       setSaved("");
       setResult(data);
+      setPreview(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Analysis failed. Try again.");
     } finally {
@@ -171,7 +184,20 @@ export default function Home() {
       <main className="mx-auto w-full max-w-7xl flex-1 px-6 py-10">
         {panel === "signin" && <SignIn done={() => setPanel(null)} />}
         {panel === "history" && <History open={openSaved} close={() => setPanel(null)} />}
-        {!result ? (
+        {preview && !result ? (
+          <section className={`${card} mx-auto max-w-3xl space-y-4`}>
+            <h2 className="text-2xl font-bold" style={serif}>Check what will be sent</h2>
+            <p className="text-sm">Emails and long numbers are hidden automatically. Add names or addresses to hide, separated by commas.</p>
+            <input className="w-full rounded-lg border border-[#E3E1DA] bg-[#F4F3EF] p-3 text-sm"
+              placeholder="Ada Obi, 12 Palm Street" value={hide} onChange={(e) => setHide(e.target.value)} />
+            <div className="max-h-96 overflow-auto whitespace-pre-wrap rounded-lg bg-[#F4F3EF] p-4 text-sm">{hidden()}</div>
+            <div className="flex gap-2">
+              <button className={button} onClick={() => setPreview(false)} disabled={busy}>Back</button>
+              <button className={primary} onClick={check} disabled={busy}>{busy ? "Reading…" : "Analyse"}</button>
+            </div>
+            {error && <p role="alert" className="text-sm text-[#991B1B]">{error}</p>}
+          </section>
+        ) : !result ? (
           <div className="grid gap-12 lg:grid-cols-[2fr_3fr]">
             <section>
               <h1 className="text-5xl font-bold leading-tight" style={serif}>Know what you’re signing</h1>
@@ -201,7 +227,7 @@ export default function Home() {
                 placeholder="Paste the full text of your agreement here…"
                 value={text} onChange={(e) => setText(e.target.value)} />
               <p className="mt-2 text-sm font-semibold text-[#92400E]">
-                Check the text for reading mistakes. When you click “Check it”, it’s sent to an AI service, so remove private details.
+                Check the text for reading mistakes. When you click “Check it”, you can preview and hide private details before it goes to an AI service.
               </p>
               <div className="mt-4 flex flex-wrap justify-between gap-2 border-t border-[#E3E1DA] pt-4">
                 <button className={button} onClick={() => { setText(SAMPLE); setType("job"); }}>Try a sample</button>
@@ -210,8 +236,8 @@ export default function Home() {
                   <input type="file" hidden accept="application/pdf,image/*" disabled={reading}
                     onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ""; }} />
                 </label>
-                <button className={primary} onClick={check} disabled={busy || reading || !text.trim()}>
-                  {busy ? "Reading…" : "Check it →"}
+                <button className={primary} onClick={() => setPreview(true)} disabled={busy || reading || !text.trim()}>
+                  Check it →
                 </button>
               </div>
               {error && <p role="alert" className="mt-3 text-sm text-[#991B1B]">{error}</p>}
