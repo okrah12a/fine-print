@@ -60,7 +60,7 @@ export default function Compare({ language, first, close }: {
     const color = k === "high" ? "bg-[#FEE2E2] text-[#991B1B]" : k === "medium"
       ? "bg-[#FEF3C7] text-[#92400E]" : "bg-[#DBEAFE] text-[#1E40AF]";
     return <span className={`rounded-full px-3 py-0.5 text-xs font-bold ${color}`}>
-      {k ? `● ${k[0].toUpperCase()}${k.slice(1)} risk` : "No risks flagged"}
+      {k ? `● ${k[0].toUpperCase()}${k.slice(1)} risk` : "No risks flagged, still read"}
     </span>;
   };
   const rows: [string, (r: Result) => ReactNode][] = [
@@ -99,6 +99,7 @@ export default function Compare({ language, first, close }: {
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold text-[#064E3B]">{label}</span>
                 {results && badge(results[i])}
+                {results && <p className="text-sm text-[#92400E]">Pay, penalties and notice are AI summaries. Check them against your documents.</p>}
                 {results && (
                   <button className="ml-auto rounded-lg border border-[#E3E1DA] bg-[#F4F3EF] px-4 py-1 text-xs font-bold"
                     onClick={() => setResults(null)}>Change</button>
