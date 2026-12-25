@@ -286,27 +286,8 @@ export default function Home() {
               {error && <p role="alert" className="mt-3 text-sm text-[#991B1B]">{error}</p>}
             </section>
           </div>
-        ) : (
-          <div className="space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h1 className="text-3xl font-bold" style={serif}>{TYPES[type]} agreement check</h1>
-              <div className="flex flex-wrap gap-2">
-                <button className={button} onClick={save} disabled={saved === "Saved" || saved === "Saving…"}>
-                  {saved || "Save"}
-                </button>
-                <button className={button} onClick={() => setPanel("compare")}>Compare</button>
-                <button className={primary} disabled={!result.highlights.length && !result.missing.length} onClick={() => draft(result, [])}>Write a reply</button>
-                <button className={button} onClick={() => setResult(null)}>Check another</button>
-              </div>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-3">
-              {(["high", "medium", "low"] as Risk[]).map((r) => (
-                <div key={r} className={`rounded-xl px-4 py-3 text-sm font-semibold capitalize ${MARK[r]}`}>
-                  {r} risk: {count(r)}
-                </div>
-              ))}
-            </div>
-            {reply !== null && (() => {
+        ) : reply !== null ? (
+            (() => {
               const issues = [
                 ...result.highlights.map((h) => ({ title: result.text.slice(h.start, h.end), ask: h.ask, tag: `${h.risk} risk`, color: MARK[h.risk] })),
                 ...result.missing.map((m) => ({ title: `Missing · ${m}`, ask: `Could you confirm this: ${m}?`, tag: "missing", color: "bg-[#E3E1DA]" })),
@@ -315,7 +296,7 @@ export default function Home() {
               return (
                 <section className="space-y-4">
                   <div className="border-b border-[#E3E1DA] pb-4">
-                    <button className="text-sm font-semibold text-[#064E3B]" onClick={() => setReply(null)}>← Close reply</button>
+                    <button className="text-sm font-semibold text-[#064E3B]" onClick={() => setReply(null)}>← Back to results</button>
                     <h2 className="mt-2 text-3xl font-bold" style={serif}>Write a polite reply</h2>
                     <p className="text-[#4B5563]">Pick the issues to raise, adjust the wording, and copy it into your email.</p>
                   </div>
@@ -360,7 +341,27 @@ export default function Home() {
                   </div>
                 </section>
               );
-            })()}
+            })()
+        ) : (
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h1 className="text-3xl font-bold" style={serif}>{TYPES[type]} agreement check</h1>
+              <div className="flex flex-wrap gap-2">
+                <button className={button} onClick={save} disabled={saved === "Saved" || saved === "Saving…"}>
+                  {saved || "Save"}
+                </button>
+                <button className={button} onClick={() => setPanel("compare")}>Compare</button>
+                <button className={primary} disabled={!result.highlights.length && !result.missing.length} onClick={() => { draft(result, []); window.scrollTo(0, 0); }}>Write a reply</button>
+                <button className={button} onClick={() => setResult(null)}>Check another</button>
+              </div>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-3">
+              {(["high", "medium", "low"] as Risk[]).map((r) => (
+                <div key={r} className={`rounded-xl px-4 py-3 text-sm font-semibold capitalize ${MARK[r]}`}>
+                  {r} risk: {count(r)}
+                </div>
+              ))}
+            </div>
             {!!result.unverified && (
               <p className="text-sm text-[#92400E]">Some concerns couldn’t be matched to the text. Read it carefully.</p>
             )}
