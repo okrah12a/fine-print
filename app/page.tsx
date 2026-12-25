@@ -189,17 +189,54 @@ export default function Home() {
         )}
         {panel === "history" && <History open={openSaved} close={() => setPanel(null)} />}
         {preview && !result ? (
-          <section className={`${card} mx-auto max-w-3xl space-y-4`}>
-            <h2 className="text-2xl font-bold" style={serif}>Check what will be sent</h2>
-            <p className="text-sm">Emails and long numbers are hidden automatically. Names and addresses are hidden only if you list them below, separated by commas.</p>
-            <input className="w-full rounded-lg border border-[#E3E1DA] bg-[#F4F3EF] p-3 text-sm"
-              placeholder="Ada Obi, 12 Palm Street" value={hide} onChange={(e) => setHide(e.target.value)} />
-            <div className="max-h-96 overflow-auto whitespace-pre-wrap rounded-lg bg-[#F4F3EF] p-4 text-sm">{hidden()}</div>
-            <div className="flex gap-2">
-              <button className={button} onClick={() => setPreview(false)} disabled={busy}>Back</button>
-              <button className={primary} onClick={check} disabled={busy}>{busy ? "Reading…" : "Analyse"}</button>
+          <section className="space-y-6">
+            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E3E1DA] pb-6">
+              <div className="max-w-2xl">
+                <span className="rounded-full bg-[#E6EFEA] px-3 py-1 text-xs font-bold text-[#064E3B]">Step 2 of 2 · Privacy preview</span>
+                <h2 className="mt-3 text-3xl font-bold" style={serif}>Check what will be sent</h2>
+                <p className="mt-2 text-[#4B5563]">Emails and long numbers are hidden automatically. Names and addresses are hidden only if you list them.</p>
+              </div>
+              <div className="flex gap-2">
+                <button className={button} onClick={() => setPreview(false)} disabled={busy}>← Back</button>
+                <button className={primary} onClick={check} disabled={busy}>{busy ? "Reading…" : "Analyse →"}</button>
+              </div>
             </div>
             {error && <p role="alert" className="text-sm text-[#991B1B]">{error}</p>}
+
+            <div className="grid gap-4 sm:grid-cols-3">
+              {([
+                ["Email addresses", (text.match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g) ?? []).length],
+                ["Long numbers", (text.match(/\+?\d[\d ()-]{8,}\d/g) ?? []).filter((m) => m.replace(/\D/g, "").length >= 10).length],
+                ["Your listed words", hide.split(",").filter((w) => w.trim().length > 1).length],
+              ] as [string, number][]).map(([label, n]) => (
+                <div key={label} className="rounded-2xl border border-[#E3E1DA] bg-white p-4">
+                  <p className="text-xs font-semibold text-[#4B5563]">{label}</p>
+                  <p className="font-bold">{n} {label === "Your listed words" ? "entered" : "hidden"}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="grid gap-8 lg:grid-cols-[2fr_1fr]">
+              <div className={card}>
+                <div className="mb-4 flex justify-between border-b border-[#E3E1DA] pb-3">
+                  <h3 className="font-semibold">Document sent for risk reading</h3>
+                  <span className="text-xs font-bold text-[#064E3B]">Protected preview</span>
+                </div>
+                <div className="max-h-[28rem] overflow-auto whitespace-pre-wrap text-sm leading-7">
+                  {hidden().split(/(•+)/).map((part, i) =>
+                    part.startsWith("•")
+                      ? <span key={i} className="rounded bg-[#E6EFEA] px-1 text-[#064E3B]">{part}</span>
+                      : part)}
+                </div>
+              </div>
+              <aside className="self-start rounded-2xl border border-[#E3E1DA] bg-[#F4F3EF] p-6 text-sm">
+                <h3 className="font-semibold">Hide more details</h3>
+                <input className="mt-3 w-full rounded-lg border border-[#E3E1DA] bg-white p-3"
+                  placeholder="Ada Obi, 12 Palm Street" value={hide} onChange={(e) => setHide(e.target.value)} />
+                <p className="mt-4 text-[#4B5563]">Only the text in this preview is sent for analysis. Your original stays in the box on your screen.</p>
+                <p className="mt-2 text-[#4B5563]">Check for anything private that is still visible.</p>
+              </aside>
+            </div>
           </section>
         ) : !result ? (
           <div className="grid gap-12 lg:grid-cols-[2fr_3fr]">
