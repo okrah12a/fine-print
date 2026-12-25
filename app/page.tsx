@@ -1,9 +1,11 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { Result, Risk } from "../lib/analyze";
 import { extractText } from "../lib/extract";
 import Chat from "./Chat";
+import { History, SignIn } from "./Account";
+import { mask, supabase } from "../lib/supabase";
 
 type Checked = Result & { unverified?: number };
 
@@ -52,6 +54,36 @@ export default function Home() {
 
   const [reading, setReading] = useState(false);
 
+  const [signedIn, setSignedIn] = useState(false);
+  const [panel, setPanel] = useState<"signin" | "history" | null>(null);
+  const [saved, setSaved] = useState("");
+
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSignedIn(!!session);
+      if (!session) setPanel(null);
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  async function save() {
+    if (!result) return;
+    if (!signedIn) return setPanel("signin");
+    setSaved("Saving…");
+    const masked = JSON.parse(JSON.stringify(result), (_k, v) => (typeof v === "string" ? mask(v) : v));
+    const { error } = await supabase.from("checks").insert({ type, result: masked });
+    setSaved(error ? "Couldn’t save" : "Saved");
+  }
+
+  function openSaved(savedType: string, old: Checked) {
+    setType(savedType as keyof typeof TYPES);
+    setResult(old);
+    setPicked(0);
+    setReply(null);
+    setSaved("Saved");
+    setPanel(null);
+  }
+
   async function upload(file?: File) {
     if (!file) return;
     if (text.trim() && !window.confirm("Replace the text already in the box?")) return;
@@ -82,6 +114,7 @@ export default function Home() {
       if (!res.ok) throw new Error(data.error);
       setPicked(0);
       setReply(null);
+      setSaved("");
       setResult(data);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Analysis failed. Try again.");
@@ -116,18 +149,27 @@ export default function Home() {
       <link rel="stylesheet" precedence="default"
         href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&family=Crimson+Pro:wght@400;600;700&display=swap" />
 
-      <header className="flex items-center justify-between border-b border-[#E3E1DA] px-6 py-3">
+      <header className="flex flex-wrap gap-2 items-center justify-between border-b border-[#E3E1DA] px-6 py-3">
         <button className="flex items-center gap-2 text-lg font-bold" style={serif} onClick={() => setResult(null)}>
           <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#064E3B] text-sm text-white">F</span>
           Fine Print
         </button>
-        <nav className="hidden gap-2 md:flex">{soon(["Compare", "History", "Sign in"])}</nav>
+        <nav className="flex flex-wrap gap-2">
+          {soon(["Compare"])}
+          {signedIn && <button className={button} onClick={() => setPanel("history")}>History</button>}
+          <button className={button}
+            onClick={() => (signedIn ? supabase.auth.signOut() : setPanel("signin"))}>
+            {signedIn ? "Sign out" : "Sign in"}
+          </button>
+        </nav>
         <select className={button} value={language} onChange={(e) => setLanguage(e.target.value)} aria-label="Language">
           {LANGS.map((l) => <option key={l}>{l}</option>)}
         </select>
       </header>
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-6 py-10">
+        {panel === "signin" && <SignIn done={() => setPanel(null)} />}
+        {panel === "history" && <History open={openSaved} close={() => setPanel(null)} />}
         {!result ? (
           <div className="grid gap-12 lg:grid-cols-[2fr_3fr]">
             <section>
@@ -179,7 +221,10 @@ export default function Home() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h1 className="text-3xl font-bold" style={serif}>{TYPES[type]} agreement check</h1>
               <div className="flex flex-wrap gap-2">
-                {soon(["Save", "Compare"])}
+                <button className={button} onClick={save} disabled={saved === "Saved" || saved === "Saving…"}>
+                  {saved || "Save"}
+                </button>
+                {soon(["Compare"])}
                 <button className={primary} disabled={!result.highlights.length} onClick={() => draft(result, [])}>Write a reply</button>
                 <button className={button} onClick={() => setResult(null)}>Check another</button>
               </div>
