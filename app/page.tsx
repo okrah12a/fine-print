@@ -69,6 +69,7 @@ export default function Home() {
   async function save() {
     if (!result) return;
     if (!signedIn) return setPanel("signin");
+    if (!window.confirm("Save this document to your account? The text is stored. Emails and long numbers are hidden, but names and addresses are not.")) return;
     setSaved("Saving…");
     const masked = JSON.parse(JSON.stringify(result), (_k, v) => (typeof v === "string" ? mask(v) : v));
     const { error } = await supabase.from("checks").insert({ type, result: masked });
