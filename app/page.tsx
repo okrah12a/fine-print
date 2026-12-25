@@ -92,7 +92,7 @@ export default function Home() {
     let out = mask(text);
     for (const word of hide.split(",").map((w) => w.trim()).filter((w) => w.length > 1)) {
       const safe = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      out = out.replace(new RegExp(safe, "gi"), (m) => "•".repeat(m.length));
+      out = out.replace(new RegExp(`(?<![\\p{L}\\p{N}])${safe}(?![\\p{L}\\p{N}])`, "giu"), (m) => "•".repeat(m.length));
     }
     return out;
   }
@@ -187,7 +187,7 @@ export default function Home() {
         {preview && !result ? (
           <section className={`${card} mx-auto max-w-3xl space-y-4`}>
             <h2 className="text-2xl font-bold" style={serif}>Check what will be sent</h2>
-            <p className="text-sm">Emails and long numbers are hidden automatically. Add names or addresses to hide, separated by commas.</p>
+            <p className="text-sm">Emails and long numbers are hidden automatically. Names and addresses are hidden only if you list them below, separated by commas.</p>
             <input className="w-full rounded-lg border border-[#E3E1DA] bg-[#F4F3EF] p-3 text-sm"
               placeholder="Ada Obi, 12 Palm Street" value={hide} onChange={(e) => setHide(e.target.value)} />
             <div className="max-h-96 overflow-auto whitespace-pre-wrap rounded-lg bg-[#F4F3EF] p-4 text-sm">{hidden()}</div>
