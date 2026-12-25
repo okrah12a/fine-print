@@ -45,9 +45,11 @@ export default function Home() {
   const [reply, setReply] = useState<string | null>(null);
   const [skip, setSkip] = useState<number[]>([]);
   const [copied, setCopied] = useState(false);
+  const [subject, setSubject] = useState("Questions before signing");
 
   function draft(r: Checked, skipped: number[]) {
-    const asks = r.highlights.filter((h, i) => h.ask && !skipped.includes(i)).map((h) => `- ${h.ask}`);
+    const asks = [...r.highlights.map((h) => h.ask), ...r.missing.map((m) => `Could you confirm this: ${m}?`)]
+      .filter((ask, i) => ask && !skipped.includes(i)).map((ask, n) => `${n + 1}. ${ask}`);
     setSkip(skipped);
     setCopied(false);
     setReply(`Hello,\n\nThank you for sending the agreement. Before I sign, I would like to ask:\n\n${asks.join("\n")}\n\nKind regards,`);
@@ -293,7 +295,7 @@ export default function Home() {
                   {saved || "Save"}
                 </button>
                 <button className={button} onClick={() => setPanel("compare")}>Compare</button>
-                <button className={primary} disabled={!result.highlights.length} onClick={() => draft(result, [])}>Write a reply</button>
+                <button className={primary} disabled={!result.highlights.length && !result.missing.length} onClick={() => draft(result, [])}>Write a reply</button>
                 <button className={button} onClick={() => setResult(null)}>Check another</button>
               </div>
             </div>
@@ -304,24 +306,61 @@ export default function Home() {
                 </div>
               ))}
             </div>
-            {reply !== null && (
-              <section className={card}>
-                <h2 className="font-semibold">Your reply</h2>
-                {result.highlights.map((h, i) => h.ask && (
-                  <label key={i} className="mt-2 flex gap-2 text-sm">
-                    <input type="checkbox" checked={!skip.includes(i)}
-                      onChange={() => draft(result, skip.includes(i) ? skip.filter((x) => x !== i) : [...skip, i])} />
-                    {h.ask}
-                  </label>
-                ))}
-                <textarea className="mt-4 h-56 w-full rounded-lg border border-[#E3E1DA] bg-[#F4F3EF] p-4 text-sm"
-                  value={reply} onChange={(e) => { setReply(e.target.value); setCopied(false); }} />
-                <button className={`${primary} mt-2`}
-                  onClick={() => navigator.clipboard.writeText(reply).then(() => setCopied(true))}>
-                  {copied ? "Copied" : "Copy"}
-                </button>
-              </section>
-            )}
+            {reply !== null && (() => {
+              const issues = [
+                ...result.highlights.map((h) => ({ title: result.text.slice(h.start, h.end), ask: h.ask, tag: `${h.risk} risk`, color: MARK[h.risk] })),
+                ...result.missing.map((m) => ({ title: `Missing · ${m}`, ask: `Could you confirm this: ${m}?`, tag: "missing", color: "bg-[#E3E1DA]" })),
+              ];
+              const chosen = issues.filter((x, i) => x.ask && !skip.includes(i)).length;
+              return (
+                <section className="space-y-4">
+                  <div className="border-b border-[#E3E1DA] pb-4">
+                    <button className="text-sm font-semibold text-[#064E3B]" onClick={() => setReply(null)}>← Close reply</button>
+                    <h2 className="mt-2 text-3xl font-bold" style={serif}>Write a polite reply</h2>
+                    <p className="text-[#4B5563]">Pick the issues to raise, adjust the wording, and copy it into your email.</p>
+                  </div>
+                  <div className="grid gap-6 lg:grid-cols-[2fr_3fr]">
+                    <div className={`${card} self-start`}>
+                      <div className="flex justify-between">
+                        <h3 className="font-semibold">Issues to include</h3>
+                        <span className="text-xs text-[#064E3B]">{chosen} selected</span>
+                      </div>
+                      {issues.map((x, i) => x.ask && (
+                        <label key={i} className="mt-2 flex gap-3 rounded-lg border border-[#E3E1DA] bg-[#F4F3EF] p-3 text-sm">
+                          <input type="checkbox" className="accent-[#064E3B]" checked={!skip.includes(i)}
+                            onChange={() => draft(result, skip.includes(i) ? skip.filter((s) => s !== i) : [...skip, i])} />
+                          <span className="min-w-0 flex-1">
+                            <span className="flex justify-between gap-2">
+                              <b className="line-clamp-2">{x.title}</b>
+                              <span className={`h-fit whitespace-nowrap rounded-full px-2 text-xs font-bold capitalize ${x.color}`}>{x.tag}</span>
+                            </span>
+                            <span className="text-[#4B5563]">{x.ask}</span>
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                    <div className={`${card} self-start`}>
+                      <h3 className="border-b border-[#E3E1DA] pb-3 font-semibold">Editable email draft</h3>
+                      <label className="mt-4 block text-xs font-semibold text-[#4B5563]">Subject
+                        <input className="mt-1 w-full rounded-lg border border-[#E3E1DA] bg-[#F4F3EF] p-3 text-sm text-[#14181F]"
+                          value={subject} onChange={(e) => { setSubject(e.target.value); setCopied(false); }} />
+                      </label>
+                      <label className="mt-4 block text-xs font-semibold text-[#4B5563]">Message
+                        <textarea className="mt-1 h-80 w-full rounded-lg border border-[#E3E1DA] bg-[#F4F3EF] p-4 text-sm leading-6 text-[#14181F]"
+                          value={reply} onChange={(e) => { setReply(e.target.value); setCopied(false); }} />
+                      </label>
+                      <div className="mt-4 flex items-center justify-between gap-3">
+                        <span className="text-sm text-[#4B5563]">Changing a tick rewrites the message.</span>
+                        <button className={primary}
+                          onClick={() => navigator.clipboard.writeText(`Subject: ${subject}\n\n${reply}`).then(() => setCopied(true))}>
+                          {copied ? "Copied" : "Copy"}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+              );
+            })()}
             {!!result.unverified && (
               <p className="text-sm text-[#92400E]">Some concerns couldn’t be matched to the text. Read it carefully.</p>
             )}
