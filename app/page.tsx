@@ -175,7 +175,7 @@ export default function Home() {
           <button className={button} onClick={() => setPanel("compare")}>Compare</button>
           {signedIn && <button className={button} onClick={() => setPanel("history")}>History</button>}
           <button className={button}
-            onClick={() => (signedIn ? supabase.auth.signOut() : setPanel("signin"))}>
+            onClick={() => (signedIn ? supabase.auth.signOut() : window.location.assign("/signin"))}>
             {signedIn ? "Sign out" : "Sign in"}
           </button>
         </nav>
