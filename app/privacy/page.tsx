@@ -5,7 +5,8 @@ const SECTIONS = [
   ["Your documents", "Text you analyse, compare or chat about is sent to an AI service (Adaption). Emails, long numbers and words you choose to hide are dotted out first in analysis and comparison. Names and addresses are not hidden unless you list them."],
   ["Saved checks", "A document is stored only if you press Save. It is kept in our database (Supabase), and you can delete it from History at any time."],
   ["Services we use", "Vercel hosts the site, Supabase handles accounts and storage, and Adaption provides the AI model."],
-  ["Contact and deletion", "To ask a question or have your account deleted, open an issue at github.com/okrah12a/fine-print. Do not include private details there."],
+    ["AI provider data", "We have not confirmed whether the AI provider keeps or trains on submitted text. Do not submit anything you would not want it to see."],
+   ["Contact and deletion", "To ask a question or have your account deleted, email YOUR_EMAIL from the address on your account."],
 ];
 
 export default function Privacy() {

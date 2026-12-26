@@ -126,7 +126,7 @@ export default function Landing() {
         </div>
       </section>
 
-      <footer className={`${wrap} py-6 text-sm text-[#4B5563]`}>Fine Print is not legal advice. Laws differ by country.</footer>
+      <footer className={`${wrap} py-6 text-sm text-[#4B5563]`}>Fine Print is not legal advice. Laws differ by country. <a href="/privacy" className="underline">Privacy</a></footer>
     </div>
   );
 }

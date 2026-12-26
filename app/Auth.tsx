@@ -28,7 +28,7 @@ function Shell({ back, href, children }: { back: string; href: string; children:
         </div>
       </main>
       <footer className="border-t border-[#E3E1DA] px-6 py-5 text-sm text-[#4B5563]">
-        Fine Print is not legal advice. Laws differ by country.
+        Fine Print is not legal advice. Laws differ by country. <a href="/privacy" className="underline">Privacy</a>
       </footer>
     </div>
   );
