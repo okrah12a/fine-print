@@ -367,7 +367,7 @@ export default function CheckApp() {
                   {saved || "Save"}
                 </button>
                 <button className={button} onClick={async () => { if (await allowed()) setPanel("compare"); }}>Compare</button>
-                <button className={primary} disabled={!result.highlights.length && !result.missing.length} onClick={() => { draft(result, []); window.scrollTo(0, 0); }}>Write a reply</button>
+                <button className={primary} disabled={!result.highlights.length && !result.missing.length} onClick={async () => { if (await allowed()) { draft(result, []); window.scrollTo(0, 0); } }}>Write a reply</button>
                 <button className={button} onClick={() => setResult(null)}>Check another</button>
               </div>
             </div>
@@ -414,7 +414,14 @@ export default function CheckApp() {
                 )}
               </aside>
             </div>
-            <Chat key={result.text} text={result.text} language={language} />
+            {signedIn ? (
+              <Chat key={result.text} text={result.text} language={language} />
+            ) : (
+              <section className={`${card} text-center`}>
+                <p className="mb-3">Sign up free to ask questions, write a reply, compare and save.</p>
+                <button className={primary} onClick={() => window.location.assign("/signup")}>Sign up →</button>
+              </section>
+            )}
           </div>
         )}
       </main>
