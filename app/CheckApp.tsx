@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { Result, Risk } from "../lib/analyze";
 import { extractText } from "../lib/extract";
+import { SAMPLES } from "../lib/samples";
 import Chat from "./Chat";
 import Compare from "./Compare";
 import { History, SignIn } from "./Account";
@@ -17,12 +18,6 @@ const MARK: Record<Risk, string> = {
   medium: "bg-[#FEF3C7] text-[#92400E]",
   low: "bg-[#DBEAFE] text-[#1E40AF]",
 };
-const SAMPLE = `Internship Offer
-We are pleased to offer you the role of Marketing Intern.
-You must pay a non-refundable training fee of $150 before your start date.
-Your stipend will be decided by management after three months.
-If you leave before 12 months, you will pay the company $1,000.
-The company may change your working hours at any time without notice.`;
 
 const card = "rounded-2xl border border-[#E3E1DA] bg-white p-6 shadow-sm";
 const button = "rounded-lg border border-[#E3E1DA] bg-white px-4 py-2.5 text-sm font-semibold";
@@ -101,9 +96,17 @@ export default function CheckApp() {
   }
 
   // Visitors can use the sample. Their own documents need an account.
+  function trySample() {
+    const others = SAMPLES.filter((s) => s.text !== text);
+    const pick = others[Math.floor(Math.random() * others.length)];
+    setText(pick.text);
+    setType(pick.type);
+    setError("");
+  }
+
   async function allowed(sampleOk = false) {
     const { data } = await supabase.auth.getSession();
-    if (data.session || (sampleOk && text === SAMPLE)) return true;
+    if (data.session || (sampleOk && SAMPLES.some((s) => s.text === text))) return true;
     sessionStorage.setItem("draft", text);
     window.location.assign("/signup");
     return false;
@@ -111,7 +114,7 @@ export default function CheckApp() {
 
   useEffect(() => {
     const draftText = sessionStorage.getItem("draft");
-    if (draftText && draftText !== SAMPLE) setText(draftText);
+    if (draftText) setText(draftText);
     sessionStorage.removeItem("draft");
   }, []);
 
@@ -285,7 +288,7 @@ export default function CheckApp() {
                 Check the text for reading mistakes. When you click “Check it”, you can preview and hide private details before it goes to an AI service.
               </p>
               <div className="mt-4 flex flex-wrap justify-between gap-2 border-t border-[#E3E1DA] pt-4">
-                <button className={button} onClick={() => { setText(SAMPLE); setType("job"); }}>Try a sample</button>
+                <button className={button} onClick={trySample}>Try a sample</button>
                 <label className={`${button} cursor-pointer`}>
                   {reading ? "Reading file…" : "Upload PDF or photo (English)"}
                   <input type="file" hidden accept="application/pdf,image/*" disabled={reading}
