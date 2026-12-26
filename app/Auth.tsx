@@ -54,11 +54,11 @@ export function Login({ start }: { start: "signin" | "signup" }) {
     if (error) {
       setMessage(error.message);
       setBusy(false);
-    } else window.location.assign("/");
+    } else window.location.assign("/check");
   }
 
   return (
-    <Shell back="Back to Check" href="/">
+    <Shell back="Back to Check" href="/check">
       <div className="grid grid-cols-2 gap-1 rounded-xl bg-[#ECEAE4] p-1 text-sm font-semibold">
         {(["signin", "signup"] as const).map((m) => (
           <button key={m} onClick={() => { setMode(m); setMessage(""); }}
@@ -69,7 +69,7 @@ export function Login({ start }: { start: "signin" | "signup" }) {
       </div>
       {GOOGLE && (
         <button className="w-full rounded-lg border border-[#E3E1DA] py-3 text-sm font-semibold"
-          onClick={() => supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } })}>
+          onClick={() => supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/check` } })}>
           Continue with Google
         </button>
       )}
@@ -124,7 +124,7 @@ export function Forgot() {
       {step === 4 ? (
         <>
           <h1 className="text-2xl font-bold" style={serif}>Password changed</h1>
-          <Link href="/" className={`${main} block text-center`}>Continue →</Link>
+          <Link href="/check" className={`${main} block text-center`}>Continue →</Link>
         </>
       ) : (
         <form className="space-y-4" onSubmit={submit}>
