@@ -4,7 +4,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { supabase } from "../lib/supabase";
 
-const GOOGLE = false; // change to true after Google sign-in is set up in Supabase
+const GOOGLE = true; // change to true after Google sign-in is set up in Supabase
 
 const serif = { fontFamily: "'Crimson Pro', Georgia, serif" };
 const input = "mt-1 w-full rounded-lg border border-[#E3E1DA] bg-[#F4F3EF] p-3 text-sm";
@@ -28,7 +28,7 @@ function Shell({ back, href, children }: { back: string; href: string; children:
         </div>
       </main>
       <footer className="border-t border-[#E3E1DA] px-6 py-5 text-sm text-[#4B5563]">
-        Fine Print is not legal advice. Laws differ by country.
+        Fine Print is not legal advice. Laws differ by country. <a href="/privacy" className="underline">Privacy</a>
       </footer>
     </div>
   );
