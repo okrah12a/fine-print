@@ -186,7 +186,7 @@ export default function CheckApp() {
 
       <header className="flex flex-wrap gap-2 items-center justify-between border-b border-[#E3E1DA] px-6 py-3">
         <button className="flex items-center gap-2 text-lg font-bold" style={serif} onClick={() => setResult(null)}>
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#064E3B] text-sm text-white">F</span>
+          <img src="/logo.png" alt="" className="h-8 w-8" />
           Fine Print
         </button>
         <nav className="flex flex-wrap gap-2">

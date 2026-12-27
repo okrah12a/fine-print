@@ -18,7 +18,7 @@ function Shell({ back, href, children }: { back: string; href: string; children:
         href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&family=Crimson+Pro:wght@400;600;700&display=swap" />
       <header className="flex items-center justify-between border-b border-[#E3E1DA] px-6 py-4">
         <Link href="/" className="text-lg font-bold" style={serif}>
-          <span className="mr-2 rounded-lg bg-[#064E3B] px-3 py-1.5 text-sm text-white">F</span>Fine Print
+          <img src="/logo.png" alt="" className="h-8 w-8" />Fine Print
         </Link>
         <Link href={href} className="text-sm font-semibold text-[#064E3B]">← {back}</Link>
       </header>

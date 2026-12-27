@@ -29,7 +29,7 @@ export default function Landing() {
 
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E3E1DA] px-6 py-3">
         <span className="text-lg font-bold" style={serif}>
-          <span className="mr-2 rounded-lg bg-[#064E3B] px-3 py-1.5 text-sm text-white">F</span>Fine Print
+          <img src="/logo.png" alt="" className="h-8 w-8" />Fine Print
         </span>
         <div className="flex gap-3">
           <Link href="/signin" className={plain}>Sign in</Link>
